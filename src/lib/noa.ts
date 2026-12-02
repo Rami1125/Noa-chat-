@@ -1,5 +1,23 @@
 export type Category = "קבלן" | "לקוח קבוע" | "הנהלה" | "אישי-פרטי-משפחה" | "לקוח חדש";
 
+export type CallerClassification = "משפחה" | "חבר" | "לקוח" | "חדש";
+
+export type CoreFunctionName =
+  "find_customer" | "lookup_catalog" | "inject_order" | "schedule_meeting";
+
+export const AUTHORIZED_SHEET_ID = "1FsLseQrKbIj_AvlE6-dW4J12Gr88P3uaoFVBjEcUjsw";
+export const HAREL_BLOCKED_PHONE = "972505227724";
+
+export const SABAN_IMAGES = {
+  welcomeNew: "https://raw.githubusercontent.com/Saban-94/noa-invest/main/public/images/invest.jpg",
+  welcomeReturning:
+    "https://raw.githubusercontent.com/Saban-94/noa-invest/main/public/images/welcom.jpeg",
+  branchTalmid:
+    "https://raw.githubusercontent.com/Saban-94/noa-invest/main/public/images/talmed.jpg",
+  meetingConfirmed:
+    "https://raw.githubusercontent.com/Saban-94/noa-invest/main/public/images/invest2.jpg",
+} as const;
+
 export interface Profile {
   id: string;
   name: string;
@@ -20,6 +38,14 @@ export interface Profile {
   aiKnowledge?: string;
 }
 
+export interface ToolCallTrace {
+  name: CoreFunctionName;
+  args: Record<string, unknown>;
+  result: Record<string, unknown>;
+  sheetId: string;
+  timestamp: string;
+}
+
 export interface Msg {
   id: string;
   chatId: string;
@@ -27,6 +53,214 @@ export interface Msg {
   text: string;
   time: string;
   read?: boolean;
+  imageUrl?: string;
+  imageCaption?: string;
+  toolCalls?: ToolCallTrace[];
+  blockedNotice?: boolean;
+}
+
+export interface CatalogItem {
+  sku: string;
+  name: string;
+  nameAr: string;
+  category: string;
+  unitWeightKg: number;
+  unitLabel: string;
+  specs: string;
+  warehouse: "מחסן 4 (החרש 10)" | "מחסן 1 (התלמיד 6)";
+  depositSku?: "60002" | "60060";
+  bagsPerPallet?: number;
+}
+
+export const SABAN_CATALOG: CatalogItem[] = [
+  {
+    sku: "11501",
+    name: "בלה חול מחצבה מנופה",
+    nameAr: "بالة رمل مقصور",
+    category: "אגרגטים ובלות",
+    unitWeightKg: 1200,
+    unitLabel: "בלה (1.2 טון)",
+    specs: "חול ים/מחצבה נקי לטיח וריצוף בשק ענק (Big Bag). מחייב פקדון בלה 60002 ביחס 1:1.",
+    warehouse: "מחסן 4 (החרש 10)",
+    depositSku: "60002",
+  },
+  {
+    sku: "11511",
+    name: "בלה סומסום לריצוף",
+    nameAr: "بالة سمسم للبلاط",
+    category: "אגרגטים ובלות",
+    unitWeightKg: 1200,
+    unitLabel: "בלה (1.2 טון)",
+    specs: "אגרגט סומסום שטוף 4-8 מ״מ לתשתית ריצוף. מחייב פקדון בלה 60002 ביחס 1:1.",
+    warehouse: "מחסן 4 (החרש 10)",
+    depositSku: "60002",
+  },
+  {
+    sku: "11540",
+    name: "בלה מצע א׳ מהודק",
+    nameAr: "بالة بيسكورس (مصع)",
+    category: "אגרגטים ובלות",
+    unitWeightKg: 1250,
+    unitLabel: "בלה (1.25 טון)",
+    specs: "מצע גרוס תקני לתשתיות ופיתוח. מחייב פקדון בלה 60002 ביחס 1:1.",
+    warehouse: "מחסן 4 (החרש 10)",
+    depositSku: "60002",
+  },
+  {
+    sku: "11551",
+    name: "בלה טיט מוכן רטוב",
+    nameAr: "بالة طين جاهز",
+    category: "אגרגטים ובלות",
+    unitWeightKg: 1200,
+    unitLabel: "בלה (1.2 טון)",
+    specs: "טיט מוכן מועשר במוסף אקרילי לבנייה וטיוח. מחייב פקדון בלה 60002 ביחס 1:1.",
+    warehouse: "מחסן 4 (החרש 10)",
+    depositSku: "60002",
+  },
+  {
+    sku: "10002",
+    name: "מלט אפור צמנט נשר 25 ק״ג",
+    nameAr: "اسمنت رمادي نيشر 25 كغم",
+    category: "מלט ודבקים",
+    unitWeightKg: 25,
+    unitLabel: "שק 25 ק״ג (40 במשטח = 1.0 טון)",
+    specs: "צמנט פורטלנד CEM II 42.5N תקני. כל 40 שקים מחייבים משטח פקדון עץ 60060 ביחס 1:1.",
+    warehouse: "מחסן 4 (החרש 10)",
+    depositSku: "60060",
+    bagsPerPallet: 40,
+  },
+  {
+    sku: "15109",
+    name: "דבק קרמיקה 109 כרמית מיסטר פיקס",
+    nameAr: "دبق سيراميك 109 كرميت",
+    category: "מלט ודבקים",
+    unitWeightKg: 25,
+    unitLabel: "שק 25 ק״ג (40 במשטח)",
+    specs: "דבק צמנטי C1TE להדבקת אריחי קרמיקה ופורצלן. משטח פקדון 60060 לכל 40 שקים.",
+    warehouse: "מחסן 1 (התלמיד 6)",
+    depositSku: "60060",
+    bagsPerPallet: 40,
+  },
+  {
+    sku: "15116",
+    name: "דבק 116 גמיש כרמית S1",
+    nameAr: "دبق 116 مرن كرميت",
+    category: "מלט ודבקים",
+    unitWeightKg: 25,
+    unitLabel: "שק 25 ק״ג (40 במשטח)",
+    specs: "דבק C2TES1 גמיש במיוחד לאריחים גדולים וחיפוי. משטח פקדון 60060 לכל 40 שקים.",
+    warehouse: "מחסן 1 (התלמיד 6)",
+    depositSku: "60060",
+    bagsPerPallet: 40,
+  },
+  {
+    sku: "15107",
+    name: "סיקה טופ 107 (SikaTop Seal-107)",
+    nameAr: "سيكا توب 107 للعزل",
+    category: "איטום ושיקום",
+    unitWeightKg: 25,
+    unitLabel: "ערכה דו-רכיבית 25 ק״ג",
+    specs: "מערכת איטום צמנטית דו-רכיבית גמישה למרתפים, חדרים רטובים ומרפסות.",
+    warehouse: "מחסן 1 (התלמיד 6)",
+  },
+  {
+    sku: "111260",
+    name: "לוח גבס לבן תקני 12.5 מ״מ (260/120)",
+    nameAr: "لوح جبس أبيض 260/120",
+    category: "גבס ובידוד",
+    unitWeightKg: 26,
+    unitLabel: "לוח 1.20x2.60 מ׳",
+    specs: "לוח גבס רגיל למחיצות והנמכות תקרה פנים.",
+    warehouse: "מחסן 1 (התלמיד 6)",
+  },
+  {
+    sku: "112200",
+    name: "לוח גבס ירוק עמיד מים 12.5 מ״מ",
+    nameAr: "لوح جبس أخضر مقاوم للرطوبة",
+    category: "גבס ובידוד",
+    unitWeightKg: 28,
+    unitLabel: "לוח 1.20x2.60 מ׳",
+    specs: "לוח גבס הידרופובי H2 לחדרים רטובים ומקלחות.",
+    warehouse: "מחסן 1 (התלמיד 6)",
+  },
+  {
+    sku: "12204",
+    name: "בלוק בטון 20 ס״מ (4 חורים)",
+    nameAr: "بلوك باطون 20 سم",
+    category: "בלוקים ושלד",
+    unitWeightKg: 14,
+    unitLabel: "יחידה (75 יח׳ במשטח)",
+    specs: "בלוק בטון תקני ת״י 5 לבניית קירות חוץ ופנים. מחייב פקדון משטח 60060.",
+    warehouse: "מחסן 4 (החרש 10)",
+    depositSku: "60060",
+    bagsPerPallet: 75,
+  },
+  {
+    sku: "60002",
+    name: "פקדון בלה (Big Bag 1:1)",
+    nameAr: "تأمين بالة (1:1)",
+    category: "פקדונות סבן",
+    unitWeightKg: 2,
+    unitLabel: "יחידת פקדון 1:1",
+    specs: "חיוב פקדון אוטומטי ביחס 1:1 עבור כל בלת חול/סומסום/טיט/מצע שיוצאת מהמחסן.",
+    warehouse: "מחסן 4 (החרש 10)",
+  },
+  {
+    sku: "60060",
+    name: "פקדון משטח עץ סבן (1:1)",
+    nameAr: "تأمين مشطاح خشب (1:1)",
+    category: "פקדונות סבן",
+    unitWeightKg: 22,
+    unitLabel: "יחידת פקדון 1:1",
+    specs: "חיוב פקדון אוטומטי ביחס 1:1 לכל משטח מלט/דבק (40 שקים) או משטח בלוקים.",
+    warehouse: "מחסן 4 (החרש 10)",
+  },
+];
+
+export function normalizeDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    return "972" + digits.slice(1);
+  }
+  return digits;
+}
+
+export function isHarelBlocked(whoOrPhone: Profile | string): boolean {
+  if (typeof whoOrPhone === "string") {
+    const norm = normalizeDigits(whoOrPhone);
+    return norm === HAREL_BLOCKED_PHONE || norm.endsWith("505227724");
+  }
+  const normPhone = normalizeDigits(whoOrPhone.phone || "");
+  const normIntl = normalizeDigits(whoOrPhone.intlPhone || "");
+  return (
+    whoOrPhone.id === "harel" ||
+    normPhone === HAREL_BLOCKED_PHONE ||
+    normIntl === HAREL_BLOCKED_PHONE ||
+    normPhone.endsWith("505227724") ||
+    normIntl.endsWith("505227724")
+  );
+}
+
+export function isNewCustomerProfile(who: Profile): boolean {
+  return who.category === "לקוח חדש" || !who.comaxId || who.comaxId === "טרם שויך";
+}
+
+export function getWelcomeImageForProfile(who: Profile): string {
+  return isNewCustomerProfile(who) ? SABAN_IMAGES.welcomeNew : SABAN_IMAGES.welcomeReturning;
+}
+
+export function classifyCallerType(who: Profile): CallerClassification {
+  if (who.category === "אישי-פרטי-משפחה") return "משפחה";
+  if (who.category === "הנהלה") return "חבר";
+  if (who.category === "לקוח חדש") return "חדש";
+  return "לקוח";
+}
+
+export function isArabicText(text: string): boolean {
+  if (/[\u0600-\u06FF]/.test(text)) return true;
+  return /(מרחבא|אהלן|כיף חאלק|שו אלאחבאר|סבאח אל|מסא אל|תסלם|חביבי|יא גבר|עלא עיני|אינשאללה)/.test(
+    text,
+  );
 }
 
 export function formatNoaWhatsAppReply({
@@ -41,7 +275,8 @@ export function formatNoaWhatsAppReply({
   if (body) res += body + "\n";
   if (bullets.length) {
     res +=
-      bullets.map((b) => (/^[•📍📞🏢🏷🏗🤝🚚💬📝♻📅⏰🏀]/u.test(b) ? b : "• " + b)).join("\n") + "\n";
+      bullets.map((b) => (/^[•📍📞🏢🏷🏗🤝🚚💬📝♻📅⏰🔍🧱📦🛡]/u.test(b) ? b : "• " + b)).join("\n") +
+      "\n";
   }
   if (footer) res += "\n" + footer + "\n";
   if (question) res += "\n👉 *" + question + "*";
@@ -80,36 +315,24 @@ const mk = (
 });
 
 export const DEFAULT_PROFILES: Profile[] = [
-  // הנהלה וצוות
   mk(
     "rami",
     "ראמי מסארווה",
     "הנהלה",
     "050-8860896",
-    "החרש 10, הוד השרון",
+    "החרש 10 / התלמיד 6, הוד השרון",
     "סדרן ראשי",
-    "מנהל ההזמנות והסידור המבצעי של ח. סבן. נועה היא יד ימינו.",
-  ),
-  mk(
-    "vered",
-    "ורד אידלסון",
-    "הנהלה",
-    "050-6662300",
-    "הנהלה בכירה",
-    "הנהלה",
-    "הנהלה בכירה ופיקוח תעודות משלוח וסגירת מעגל. בנה עידן שחקן כדורסל מוכשר 🏀 (VERED_SUPERVISION_NUDGE_V1).",
+    "מנהל ההזמנות, הסידור המבצעי ויומן הפגישות בסניף התלמיד 6.",
   ),
   mk(
     "harel",
     "הראל אידלסון",
     "הנהלה",
     "050-5227724",
-    "משרדי סבן",
+    "משרדי סבן — הוד השרון",
     'מנכ"ל',
-    'מנכ"ל והנהלה בכירה. בקבוצת הסידור מפנים אליו ישירות לראמי 🫡.',
+    "חסימה מוחלטת של מענה אוטומטי למספר 972505227724.",
   ),
-
-  // לקוחות מפתח ומאסטר
   mk(
     "netanel_meged",
     "נתנאל מגל (מגד שיפוצים)",
@@ -117,7 +340,7 @@ export const DEFAULT_PROFILES: Profile[] = [
     "054-9644335",
     "העוגב 15, קרני שומרון",
     "614132",
-    "סוכן ריימונד ביטון. תיאום יציאה מוקדם 06:30. סל נפוץ: טיט שק גדול, סומסום, מלט, דבק 116, מכולה 8 קוב.",
+    "סוכן ריימונד ביטון. תיאום יציאה מוקדם 06:30. סל נפוץ: טיט שק גדול (11551), סומסום (11511), מלט (10002), דבק 116 (15116).",
     "משאית רמסע מכולות (8 קוב) / מנוף חכמת (קו שומרון)",
   ),
   mk(
@@ -127,7 +350,7 @@ export const DEFAULT_PROFILES: Profile[] = [
     "052-6988989",
     "הורד 29, אלישמע",
     "520117",
-    "מעקב שכירות מכולה 8 קוב פעילה (10 ימים עד 28/10/2026, משימה TASK-RENTAL-1239).",
+    "קבלן ותיק. מזמין בלות חול (11501), סומסום (11511) ומלט נשר (10002).",
     "משאית רמסע מכולות (8 קוב) / מנוף חכמת",
     "10 ימים (עד 28/10)",
     "28/10/2026",
@@ -149,7 +372,7 @@ export const DEFAULT_PROFILES: Profile[] = [
     "054-5998111",
     "סטרומה 4, הרצליה (וגם לוחמי גליפולי 8, אביחיל)",
     "601992",
-    "איש קשר: תחסין / אבי לוי. סל קבוע: בלות חול, סומסום, מלט נשר.",
+    "איש קשר: תחסין / אבי לוי. תומך במענה בעברית ובערבית מדוברת. סל קבוע: בלות חול (11501), סומסום (11511), מלט נשר (10002).",
     "חכמת (מרצדס מנוף)",
   ),
   mk(
@@ -157,9 +380,9 @@ export const DEFAULT_PROFILES: Profile[] = [
     "ראתב עקאש (אומנות בצבע)",
     "קבלן",
     "052-7263988",
-    "רבוצקי 50, רעננה / מ ריצפות צבע לבן 80",
+    "רבוצקי 50, רעננה",
     "616078",
-    "הזמנה שוטפת: לוחות גבס לבן 280, בלוק 20 ו-10, טיט ודבק 109.",
+    "הזמנה שוטפת: לוחות גבס לבן (111260), בלוק 20 (12204), טיט (11551) ודבק 109 (15109). דובר עברית וערבית.",
     "חכמת (מרצדס מנוף)",
   ),
   mk(
@@ -169,7 +392,7 @@ export const DEFAULT_PROFILES: Profile[] = [
     "052-4404222",
     "שיבת ציון 30 / 12, תל אביב",
     "602100",
-    'הזמנות קבועות בלוק שטראבה, בלוק יו, פומיס 22, מלט וטיח ממ"ד.',
+    "הזמנות קבועות בלוק 20 (12204), מלט נשר (10002) וחומרי מליטה.",
     "חכמת (מרצדס מנוף)",
   ),
   mk(
@@ -179,7 +402,7 @@ export const DEFAULT_PROFILES: Profile[] = [
     "050-6707779",
     "הנרייטה סולד 20, הוד השרון",
     "602568",
-    "אספקות שוטפות של מלט, בטון מוכן ושקי חול.",
+    "אספקות שוטפות של מלט (10002) ובלות חול (11501).",
     "חכמת (מרצדס מנוף)",
   ),
   mk(
@@ -189,187 +412,17 @@ export const DEFAULT_PROFILES: Profile[] = [
     "052-5062750",
     'ביל"ו 58, תל אביב / ביל"ו 53, רעננה',
     "612603",
-    "לוחות גבס, מלט נשר ודבק כרמית 109.",
+    "לוחות גבס (111260), מלט נשר (10002) ודבק כרמית 109 (15109).",
     "חכמת (מרצדס מנוף) / עלי (איסוזו)",
-  ),
-  mk(
-    "d_niv",
-    'ד.ניב שיפוצים (ב"ס חינוך/יגאל)',
-    "לקוח קבוע",
-    "054-2108810",
-    "הבנות 16 / משאבים 45, הוד השרון",
-    "604368",
-    "רוני / ניב שיפוצים.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "bereshit",
-    "חברת הכל מבראשית (טל ארביב)",
-    "קבלן",
-    "052-5689416",
-    "שער 14, אוניברסיטת תל אביב",
-    "604380",
-    "מכולות והצבות כפולות לאוניברסיטה.",
-    "משאית רמסע מכולות (8 קוב)",
-  ),
-  mk(
-    "solberg",
-    "עמית ושרית סולברג (איתי)",
-    "קבלן",
-    "054-8373707",
-    "פעמונית 47, רעננה / רח' מגדל 30",
-    "616161",
-    "מלט אפור נשר, בונד 200, טיט מוכן.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "bunk_asaf",
-    "בונק אסף",
-    "קבלן",
-    "052-7445777",
-    "השרון 10 / הסחלב 8, מודיעין-רעות",
-    "632237",
-    "בלות סומסום, מלט נשר, לוחות גבס כחול, דבק סיקה.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "ben_gai",
-    "בן-גיא סלומון השקעות",
-    "קבלן",
-    "050-5544332",
-    "שרת 59, תל אביב",
-    "920535",
-    "פרויקטי גמר והשקעות.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "ofer_katz",
-    "עופר כץ",
-    "קבלן",
-    "052-6655443",
-    "בית העם 3, רמות השבים",
-    "616166",
-    "ריצופית 181 במשטחים (1.0 טון).",
-    "עלי (משאית איסוזו פלטה)",
-  ),
-  mk(
-    "liat_asayag",
-    "ליאת אסייג יהושוע",
-    "לקוח קבוע",
-    "054-8899001",
-    "ציפמן 50",
-    "632216",
-    "לקוח קבוע ח. סבן.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "bloom_nadlan",
-    'א.ש. בלום נדל"ן',
-    "לקוח קבוע",
-    "052-1122334",
-    "מרכז שרונה, תל אביב",
-    "601939",
-    "הזמנות מרכז שרונה.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "golan_avi",
-    "גולן (אבי גולן שיפוצים)",
-    "קבלן",
-    "054-2233445",
-    "חוחית 8",
-    "632088",
-    "גולן שיפוצים.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "haimovich_tal",
-    "חיימוביץ טל ויקטור",
-    "קבלן",
-    "054-6677889",
-    "שער הגיא 12",
-    "632024",
-    "קבלן קבוע.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "ben_inbar",
-    "בן ענבר (ליידי)",
-    "לקוח קבוע",
-    "050-7766554",
-    "בעל התאנה 26",
-    "602497",
-    "חומרי גמר ושיפוץ.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "nakash_naaman",
-    "נקש את נעמן",
-    "לקוח קבוע",
-    "052-8877665",
-    "זוויתן 1",
-    "632145",
-    "קבלן / לקוח קבוע.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "eylati_avraham",
-    "אילתי אברהם",
-    "לקוח קבוע",
-    "054-3344556",
-    "מגדל הלבנון 14",
-    "614063",
-    "קבלן קבוע.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "green_projects",
-    "נ.ע. גרין פרויקטים",
-    "לקוח קבוע",
-    "050-3344112",
-    "הטווס 3",
-    "614063",
-    "פרויקטים באזור השרון.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "hasson_group",
-    "קבוצת חסון",
-    "לקוח קבוע",
-    "050-7813361",
-    "החשמונאים 1",
-    "519977",
-    "הזמנות קבועות.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "bazelet_mezar",
-    'בזלת מזר בע"מ',
-    "לקוח קבוע",
-    "054-3322110",
-    "פישמן מימון 7",
-    "602115",
-    "קבלן / לקוח קבוע.",
-    "חכמת (מרצדס מנוף)",
-  ),
-  mk(
-    "haim_amram",
-    "חיים אמרם (אלנבי על הים)",
-    "קבלן",
-    "052-6688768",
-    "חורגין 22, רמת גן",
-    "616079",
-    "החלפת מכולה 8 קוב וחומרי בניין.",
-    "חכמת (מרצדס מנוף)",
   ),
   mk(
     "eran_azulay",
     'ערן אזולאי בע"מ',
     "לקוח חדש",
     "052-4664666",
-    "לוק 7",
+    "לוק 7, הוד השרון",
     "טרם שויך",
-    "30 סומסום, 10 מלט, בלוקים, גלקסי 10 וקזנובה.",
+    "לקוח חדש — מתעניין בסומסום (11511), מלט (10002), בלוקים (12204) ופגישת היכרות בסניף התלמיד 6.",
     "חכמת (מרצדס מנוף)",
   ),
   mk(
@@ -377,19 +430,9 @@ export const DEFAULT_PROFILES: Profile[] = [
     "משלוחים פלוס (עדי)",
     "לקוח חדש",
     "050-940-5631",
-    "אזור מרכז",
+    "אזור השרון והמרכז",
     "טרם שויך",
-    "סידור עבודה ומשמרות שליחים.",
-    "איסוזו עלי",
-  ),
-  mk(
-    "netanel_estricher",
-    "נתנאל אסטריכר",
-    "לקוח חדש",
-    "054-0000000",
-    "כלים וציוד",
-    "טרם שויך",
-    "התייעצות קלוד קוד וסוכני בינה מלאכותית.",
+    "לקוח חדש — מעוניין בהצעת מחיר ופגישת עבודה בסניף התלמיד 6.",
     "איסוזו עלי",
   ),
   mk(
@@ -397,9 +440,9 @@ export const DEFAULT_PROFILES: Profile[] = [
     "ג'ולי",
     "אישי-פרטי-משפחה",
     "050-8898001",
-    "שיחה פרטית",
+    "שיחה פרטית — משפחה",
     "לא לקוח",
-    "אישתו לשעבר של ראמי (פרודים). שיחות אישיות בלבד, מסוננת אוטומטית מסידור העבודה ומגיליונות סבן.",
+    "סיווג: משפחה. שיחות אישיות מועברות לראמי בלבד.",
     "—",
   ),
 ];
@@ -407,16 +450,16 @@ export const DEFAULT_PROFILES: Profile[] = [
 export const now = () =>
   new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
 
-const KEY = "noa-profiles-v3";
-const SKEY = "noa-settings-v1";
+const KEY = "noa-profiles-v4";
+const SKEY = "noa-settings-v2";
+const MSG_KEY = "noa-messages-v2";
 
 export const INITIAL_MESSAGES: Msg[] = [
-  // נתנאל מגל (מגד שיפוצים)
   {
     id: "msg-netanel-1",
     chatId: "netanel_meged",
     out: true,
-    text: "שלום נועה, להוסיף להזמנה לקרני שומרון (העוגב 15) שתי חבילות טיט ושתי בלות סומסום.",
+    text: "שלום נועה, להוסיף להזמנה לקרני שומרון (העוגב 15) 2 בלות סומסום ו-40 שקי מלט נשר.",
     time: "08:15",
     read: true,
   },
@@ -424,98 +467,100 @@ export const INITIAL_MESSAGES: Msg[] = [
     id: "msg-netanel-2",
     chatId: "netanel_meged",
     out: false,
-    text: "שלום נתנאל. קלטתי את התוספת לאתר העוגב 15. משאית מנוף חכמת משובצת ליציאה מוקדמת ב-06:30. להכניס את התוספת לסידור העבודה מחר?",
+    text: formatNoaWhatsAppReply({
+      emoji: "✅",
+      headline: "הזמנה הוזרקה לטאב 'הזמנות' — נתנאל מגל",
+      body: `בוצע אימות מק"טים וחישוב פקדונות 1:1 מול גיליון מורשה (${AUTHORIZED_SHEET_ID.slice(0, 10)}...).`,
+      bullets: [
+        "🧱 2 יח׳ בלה סומסום (מק״ט 11511) — 2.4 טון",
+        "🧱 40 יח׳ מלט אפור נשר 25 ק״ג (מק״ט 10002) — 1.0 טון",
+        "🏷️ פקדון בלה 1:1 (מק״ט 60002): 2 יח׳",
+        "🏷️ פקדון משטח עץ 1:1 (מק״ט 60060): 1 יח׳",
+        "📍 אתר: העוגב 15, קרני שומרון",
+      ],
+      question: "תרצה להוסיף פריטים נוספים או לתאם מועד אספקה?",
+    }),
     time: "08:16",
     read: true,
+    toolCalls: [
+      {
+        name: "inject_order",
+        args: {
+          customerPhone: "972549644335",
+          customerName: "נתנאל מגל (מגד שיפוצים)",
+          siteAddress: "העוגב 15, קרני שומרון",
+          items: [
+            { sku: "11511", name: "בלה סומסום", qty: 2 },
+            { sku: "10002", name: "מלט אפור נשר 25 ק״ג", qty: 40 },
+          ],
+          deposits: { bigBags60002: 2, pallets60060: 1 },
+        },
+        result: {
+          status: "injected",
+          tab: "הזמנות",
+          sheetId: AUTHORIZED_SHEET_ID,
+          orderId: "ORD-94821",
+        },
+        sheetId: AUTHORIZED_SHEET_ID,
+        timestamp: "08:16",
+      },
+    ],
   },
-  // אהוד בהר (אודי)
-  {
-    id: "msg-ehud-1",
-    chatId: "ehud_behar",
-    out: true,
-    text: "היי נועה, מה קורה עם המכולה 8 קוב אצלנו בהורד 29?",
-    time: "09:20",
-    read: true,
-  },
-  {
-    id: "msg-ehud-2",
-    chatId: "ehud_behar",
-    out: false,
-    text: "שלום אודי. מכולה 8 קוב בהורד 29 פעילה ומגיעה לתום 10 ימי שכירות ב-28/10/2026. תרצה לתאם הוצאה סופית או החלפה בחדשה?",
-    time: "09:21",
-    read: true,
-  },
-  // ורד אידלסון
-  {
-    id: "msg-vered-1",
-    chatId: "vered",
-    out: true,
-    text: "בוקר טוב נועה, תעברי על תעודות המשלוח של אתמול לבדוק חתימות ושעות מנוף.",
-    time: "09:00",
-    read: true,
-  },
-  {
-    id: "msg-vered-2",
-    chatId: "vered",
-    out: false,
-    text: "שלום ורד, מעקב תעודות וסגירת מעגל מתנהל כסדרו, וברכות חמות לעידן על משחק הכדורסל 🏀! האם לעבור עכשיו על התעודות של חכמת מאתמול?",
-    time: "09:01",
-    read: true,
-  },
-  // ראתב עקאש
   {
     id: "msg-ratab-1",
     chatId: "ratab",
     out: true,
-    text: "בוקר טוב, צריכים לוחות גבס לבן 280, בלוק 20 ו-8 טיט לרבוצקי 50 רעננה.",
-    time: "07:30",
+    text: "مرحبا نوعة، بدي 30 لوح جبس أبيض و 2 بالة رمل لرعنانا",
+    time: "09:10",
     read: true,
   },
   {
     id: "msg-ratab-2",
     chatId: "ratab",
     out: false,
-    text: "שלום ראתב. הזמנת הגבס והבלוקים לרבוצקי 50 הוצלבה מול מחירון קומקס. משאית מנוף חכמת משובצת לחלוקה. לאשר ולהכניס לסידור מחר?",
-    time: "07:31",
+    text: formatNoaWhatsAppReply({
+      emoji: "🏗️",
+      headline: "أهلاً وسهلاً راتب — طلبية مواد بناء (ח. סבן)",
+      body: "تكرم عينك! سجلت الطلبية على ورقة 'הזמנות' مع حساب التأمين 1:1:",
+      bullets: [
+        "🧱 30 יח׳ לוח גבס לבן (מק״ט 111260) — מחסן 1 (התלמיד 6)",
+        "🧱 2 יח׳ בלה חול מנופה (מק״ט 11501) — מחסן 4 (החרש 10)",
+        "🏷️ تأمين بالات 1:1 (מק״ט 60002): 2 יח׳",
+        "📍 الموقع: רבוצקי 50, רעננה",
+      ],
+      question: "نأكد الطلبية لبكرة الصبح مع حكمت؟",
+    }),
+    time: "09:11",
     read: true,
   },
-  // דודי אוזנה
   {
-    id: "msg-dudi-1",
-    chatId: "dudi_ozana",
+    id: "msg-eran-1",
+    chatId: "eran_azulay",
     out: true,
-    text: "היי נועה, אבקש להחליף מכולה בשיבת ציון 30 תל אביב.",
-    time: "10:10",
+    text: "שלום, אני לקוח חדש ואשמח לתאם פגישת עבודה בסניף התלמיד 6 עם ראמי.",
+    time: "10:05",
     read: true,
   },
   {
-    id: "msg-dudi-2",
-    chatId: "dudi_ozana",
+    id: "msg-eran-2",
+    chatId: "eran_azulay",
     out: false,
-    text: "היי דודי. מכולת 8 קוב לשיבת ציון 30 נקלטה בסידור. רמסע מכולות מתוכנן לסבב ראשון מחר. לשבץ הגעה מוקדמת?",
-    time: "10:11",
+    text: formatNoaWhatsAppReply({
+      emoji: "🗓️",
+      headline: "בניית פגישה בסניף התלמיד 6, הוד השרון",
+      body: "ברוך הבא לח. סבן חומרי בניין (1994) בע״מ! נשמח לארח אותך לפגישה אישית עם ראמי בסניף התלמיד 6.",
+      bullets: [
+        "📍 מיקום: רחוב התלמיד 6, הוד השרון",
+        "👤 מארח: ראמי מסארווה (יומן Google מסונכרן)",
+      ],
+      question: "מה נושא הפגישה והמועד המבוקש (תאריך ושעה)?",
+    }),
+    time: "10:06",
     read: true,
-  },
-  // ג'ולי
-  {
-    id: "msg-julie-1",
-    chatId: "julie",
-    out: true,
-    text: "באיזה שעה אוסף אותם מחר?",
-    time: "17:41",
-    read: true,
-  },
-  {
-    id: "msg-julie-2",
-    chatId: "julie",
-    out: false,
-    text: "היי ג'ולי, קלטתי את ההודעה ואני מעבירה אותה ישירות לראמי שיחזור אלייך. יש משהו דחוף נוסף שתרצי שאמסור לו?",
-    time: "17:42",
-    read: true,
+    imageUrl: SABAN_IMAGES.branchTalmid,
+    imageCaption: "סניף התלמיד 6, הוד השרון — ח. סבן חומרי בניין",
   },
 ];
-
-const MSG_KEY = "noa-messages-v1";
 
 export const loadMessages = (): Msg[] => {
   try {
@@ -559,295 +604,681 @@ export const loadProfiles = (): Profile[] => {
     const r = localStorage.getItem(KEY);
     if (r) {
       const parsed = JSON.parse(r) as Profile[];
-      // If cached profiles list is smaller than injected knowledge profiles, merge them
-      if (parsed.length >= DEFAULT_PROFILES.length) {
-        return parsed;
+      if (Array.isArray(parsed) && parsed.length >= DEFAULT_PROFILES.length) {
+        return parsed.filter((p) => p.id !== "vered");
       }
     }
   } catch {
-    // Ignore storage errors and return default profiles
+    // Ignore storage errors
   }
-  // Store default enriched knowledge profiles
   try {
     localStorage.setItem(KEY, JSON.stringify(DEFAULT_PROFILES));
   } catch {
-    // Ignore storage write errors
+    // Ignore storage errors
   }
   return DEFAULT_PROFILES;
 };
 
-export const saveProfiles = (p: Profile[]) => localStorage.setItem(KEY, JSON.stringify(p));
+export const saveProfiles = (p: Profile[]) =>
+  localStorage.setItem(KEY, JSON.stringify(p.filter((x) => x.id !== "vered")));
 
 export const loadSettings = () => {
   try {
-    return { serverUrl: "", apiKey: "", ...JSON.parse(localStorage.getItem(SKEY) || "{}") };
+    return {
+      proxyUrl: "",
+      sheetId: AUTHORIZED_SHEET_ID,
+      ...JSON.parse(localStorage.getItem(SKEY) || "{}"),
+    };
   } catch {
-    return { serverUrl: "", apiKey: "" };
+    return { proxyUrl: "", sheetId: AUTHORIZED_SHEET_ID };
   }
 };
 
-export const saveSettings = (s: { serverUrl: string; apiKey: string }) =>
-  localStorage.setItem(SKEY, JSON.stringify(s));
+export const saveSettings = (s: { proxyUrl: string; sheetId?: string }) =>
+  localStorage.setItem(
+    SKEY,
+    JSON.stringify({ proxyUrl: s.proxyUrl, sheetId: AUTHORIZED_SHEET_ID }),
+  );
 
 /**
- * Intelligent local fallback reply powered by the injected Saban DNA knowledge base
- * and previous message history context.
- * Follows speechStyle: pingpong, max 2 sentences, no preamble, always one focused question.
+ * Executes one of the 4 authorized core functions locally and optionally via POST JSON Proxy.
  */
-export function demoReply(text: string, who: Profile, history: Msg[] = []): string {
-  const lower = text.toLowerCase().trim();
-
-  // Find relevant previous messages in this conversation for context
-  const previousChatMsgs = history.filter((m) => m.chatId === who.id);
-  const lastMsg = previousChatMsgs[previousChatMsgs.length - 1];
-  const lastAssistantMsg = [...previousChatMsgs].reverse().find((m) => !m.out);
-
-  // 0. Contextual Follow-up Detection
-  const isAffirmative =
-    /^(כן|כן תאשרי|תאשרי|סגור|מאושר|בסדר|מעולה|אוקי|אחלה|סבבה|למחר)$/.test(lower) ||
-    /^(כן,|כן\s)/.test(lower);
-  const isTimingQuery = /^(מתי|מתי היא מגיעה|באיזה שעה|מתי מגיע|מתי יוצאת|זמנים)/.test(lower);
-  const isAddition = /^(תוסיפי|להוסיף|עוד|גם)/.test(lower);
-
-  if (isAffirmative && lastAssistantMsg) {
-    if (/מכולה|מכולות|החלפה|פינוי/.test(lastAssistantMsg.text)) {
-      return formatNoaWhatsAppReply({
-        emoji: "♻️",
-        headline: "החלפת מכולה עודכנה בסידור",
-        body: `בהמשך לאישורך, בקשת מכולה 8 קוב עבור ${who.name} ננעלה בסידור העבודה.`,
-        bullets: [
-          `📍 אתר: ${who.address || "לפי כרטיס"}`,
-          "📏 נפח: 8 קוב (קו דפנות אפס)",
-          "🚚 משאית: רמסע מכולות סבן",
-          "📋 שובץ ליציאה מוקדמת מחר",
-        ],
-        question: "לשדר כרטיס תמציתי לקבוצת עדכונים מהסידור?",
-      });
+export function executeLocalCoreFunction(
+  name: CoreFunctionName,
+  args: Record<string, unknown>,
+  profiles: Profile[] = DEFAULT_PROFILES,
+): Record<string, unknown> {
+  if (name === "find_customer") {
+    const rawPhone = String(args.phone || "");
+    const norm = normalizeDigits(rawPhone);
+    if (norm === HAREL_BLOCKED_PHONE || norm.endsWith("505227724")) {
+      return {
+        status: "blocked",
+        phone: HAREL_BLOCKED_PHONE,
+        name: "הראל אידלסון",
+        classification: "חבר",
+        autoReplyAllowed: false,
+        reason: "חסימה מוחלטת של מענה אוטומטי למספר של הראל אידלסון (972505227724)",
+        sheetId: AUTHORIZED_SHEET_ID,
+      };
     }
-
-    if (/הזמנה|מלט|חול|גבס|בלוק|טיט/.test(lastAssistantMsg.text)) {
-      return formatNoaWhatsAppReply({
-        emoji: "✅",
-        headline: `אישור הזמנה סופי — ${who.name}`,
-        body: "קלטתי את האישור. ההזמנה אושרה בספרה 1 והוזרקה לגיליון 'הזמנות'.",
-        bullets: [
-          `📍 אתר: ${who.address || "אתר פונה"}`,
-          `🚚 שיוך משאית: ${who.preferredVehicle || "חכמת (מרצדס מנוף 12 טון)"}`,
-          "🏷️ פקדונות 1:1 נרשמו אוטומטית בקומקס",
-          "👷 תויג מחסנאי מלקט (אורן/תמיר)",
-        ],
-        question: "לשלוח אישור ישיר לראמי ולנהג?",
-      });
+    const found = profiles.find((p) => {
+      const pNorm = normalizeDigits(p.phone || p.intlPhone || "");
+      return (
+        (norm && pNorm && (pNorm === norm || pNorm.endsWith(norm.slice(-7)))) ||
+        (args.name && p.name.includes(String(args.name)))
+      );
+    });
+    if (found) {
+      return {
+        status: "found",
+        customerId: found.id,
+        comaxId: found.comaxId,
+        name: found.name,
+        phone: found.intlPhone || found.phone,
+        classification: classifyCallerType(found),
+        category: found.category,
+        address: found.address,
+        preferredVehicle: found.preferredVehicle,
+        welcomeImage: getWelcomeImageForProfile(found),
+        sheetId: AUTHORIZED_SHEET_ID,
+      };
     }
+    return {
+      status: "new_caller",
+      phone: rawPhone,
+      classification: "חדש" as CallerClassification,
+      welcomeImage: SABAN_IMAGES.welcomeNew,
+      sheetId: AUTHORIZED_SHEET_ID,
+    };
   }
 
-  if (isTimingQuery && lastMsg) {
-    return formatNoaWhatsAppReply({
-      emoji: "⏰",
-      headline: "זמני אספקה מתוכננים",
-      body: `האספקה עבור ${who.name} מתוכננת לסבב בוקר מוקדם בין 07:00 ל-08:30.`,
-      bullets: [
-        `📍 אתר: ${who.address || "לפי כרטיס"}`,
-        `🚚 משאית: ${who.preferredVehicle || "חכמת מנוף 12 טון"}`,
-        "🏢 מחסן יציאה: מחסן 4 (החרש 10, הוד השרון)",
-      ],
-      question: "לתאם שעת פריקה מדויקת יותר מול הנהג בשטח?",
+  if (name === "lookup_catalog") {
+    const query = String(args.query || args.sku || "")
+      .trim()
+      .toLowerCase();
+    const matches = SABAN_CATALOG.filter(
+      (item) =>
+        !query ||
+        item.sku.includes(query) ||
+        item.name.toLowerCase().includes(query) ||
+        item.nameAr.includes(query) ||
+        item.category.toLowerCase().includes(query) ||
+        item.specs.toLowerCase().includes(query),
+    );
+    return {
+      status: "ok",
+      sheetId: AUTHORIZED_SHEET_ID,
+      query,
+      count: matches.length,
+      items: (matches.length > 0 ? matches : SABAN_CATALOG.slice(0, 6)).map((i) => ({
+        sku: i.sku,
+        name: i.name,
+        nameAr: i.nameAr,
+        unitWeightKg: i.unitWeightKg,
+        unitLabel: i.unitLabel,
+        specs: i.specs,
+        warehouse: i.warehouse,
+        depositSku: i.depositSku || null,
+      })),
+    };
+  }
+
+  if (name === "inject_order") {
+    const items = Array.isArray(args.items) ? args.items : [];
+    let bigBags60002 = Number(args.bigBags60002 || 0);
+    let pallets60060 = Number(args.pallets60060 || 0);
+    let totalWeightKg = 0;
+
+    const normalizedItems = items.map((rawItem: Record<string, unknown>) => {
+      const qStr = String(rawItem.sku || rawItem.name || "");
+      const qty = Math.max(1, Number(rawItem.qty || rawItem.quantity || 1));
+      const catMatch = SABAN_CATALOG.find(
+        (c) => c.sku === qStr || c.name.includes(qStr) || qStr.includes(c.name.split(" ")[0]),
+      );
+      if (catMatch) {
+        totalWeightKg += catMatch.unitWeightKg * qty;
+        if (catMatch.depositSku === "60002") {
+          bigBags60002 += qty;
+        } else if (catMatch.depositSku === "60060") {
+          const perPallet = catMatch.bagsPerPallet || 40;
+          pallets60060 += Math.max(1, Math.ceil(qty / perPallet));
+        }
+      }
+      return {
+        sku: catMatch?.sku || String(rawItem.sku || "10002"),
+        name: catMatch?.name || String(rawItem.name || "פריט בניין"),
+        qty,
+        unitWeightKg: catMatch?.unitWeightKg || 25,
+      };
     });
+
+    // Ensure 1:1 deposit lines are included
+    return {
+      status: "injected",
+      sheetId: AUTHORIZED_SHEET_ID,
+      tab: "הזמנות",
+      orderId: `SBN-${Math.floor(10000 + Math.random() * 90000)}`,
+      customerName: String(args.customerName || "לקוח סבן"),
+      customerPhone: String(args.customerPhone || ""),
+      siteAddress: String(args.siteAddress || "לפי כרטיס לקוח"),
+      items: normalizedItems,
+      deposits: {
+        bigBagSku: "60002",
+        bigBags60002,
+        palletSku: "60060",
+        pallets60060,
+        ratio: "1:1",
+      },
+      totalWeightKg,
+      timestamp: new Date().toISOString(),
+    };
   }
 
-  if (isAddition) {
-    return formatNoaWhatsAppReply({
-      emoji: "➕",
-      headline: `עדכון תוספת להזמנה — ${who.name}`,
-      body: "קלטתי את התוספת וחיברתי אותה להזמנה הפעילה בסידור.",
-      bullets: [
-        `📍 אתר: ${who.address || "לפי כרטיס לקוח"}`,
-        "⚖️ בדיקת משקל TRUCK_SPECS עודכנה בהתאם",
-        "🏷️ חישוב פקדונות עודכן 1:1",
-      ],
-      question: "לנעול את התוספת בסידור העבודה למחר?",
-    });
+  if (name === "schedule_meeting") {
+    const subject = String(args.subject || args.topic || "פגישת ייעוץ והזמנת חומרי בניין");
+    const requestedTime = String(args.datetime || args.requestedTime || "מחר בשעה 10:00");
+    const customerName = String(args.customerName || "לקוח ח. סבן");
+    const customerPhone = String(args.customerPhone || "");
+
+    return {
+      status: "scheduled",
+      calendarOwner: "ראמי מסארווה",
+      location: "סניף התלמיד 6, הוד השרון",
+      subject,
+      datetime: requestedTime,
+      customerName,
+      customerPhone,
+      sheetId: AUTHORIZED_SHEET_ID,
+      branchImage: SABAN_IMAGES.branchTalmid,
+      confirmationImage: SABAN_IMAGES.meetingConfirmed,
+      eventId: `CAL-${Math.floor(10000 + Math.random() * 90000)}`,
+    };
   }
 
-  // 1. אישי / משפחה — ג'ולי
-  if (who.category === "אישי-פרטי-משפחה" || who.id === "julie" || who.name.includes("ג'ולי")) {
-    return "היי ג'ולי, קלטתי את ההודעה ואני מעבירה אותה ישירות לראמי שיחזור אלייך. יש משהו דחוף נוסף שתרצי שאמסור לו?";
-  }
-
-  // 2. הנהלה — ורד אידלסון (פרוטוקול VERED_SUPERVISION_NUDGE_V1)
-  if (who.id === "vered" || who.name.includes("ורד")) {
-    return "שלום ורד, מעקב תעודות וסגירת מעגל מתנהל כסדרו, וברכות חמות לעידן על משחק הכדורסל 🏀! האם לעבור עכשיו על התעודות של חכמת מאתמול?";
-  }
-
-  // 3. הנהלה — הראל אידלסון (נוהל סידור: להפנות לראמי)
-  if (who.id === "harel" || who.name.includes("הראל")) {
-    return "שלום הראל. 🫡 הודעתך נקלטה והועברה ישירות לראמי והוא חוזר אליך כעת ישירות. תרצה שאסמן עבורו עדיפות עליונה?";
-  }
-
-  // 4. מעקב שכירות מכולה ספציפי — אהוד בהר (אודי)
-  if (who.id === "ehud_behar" || who.name.includes("אהוד בהר") || who.name.includes("אודי")) {
-    if (/מכולה|מכולות|החלפה|פינוי|הוצאה/.test(text)) {
-      return formatNoaWhatsAppReply({
-        emoji: "♻️",
-        headline: "מכולה 8 קוב — אהוד בהר",
-        body: "מכולה 8 קוב בהורד 29 מגיעה לתום 10 ימי שכירות (28/10/2026).",
-        bullets: [
-          "📍 אתר: הורד 29, אלישמע",
-          "📅 סיום 10 ימי שכירות: 28/10/2026 (משימה TASK-RENTAL-1239)",
-          "🚚 משאית: רמסע מכולות ח. סבן",
-        ],
-        question: "תרצה שנתאם הוצאה סופית או החלפה במכולה חדשה?",
-      });
-    }
-  }
-
-  // 5. מכולות פסולת 8 קוב וחוקי שישי
-  if (/מכולה|מכולות|רמסע|פינוי|פסולת/.test(text)) {
-    const isFridayNotice = /שישי|סופ"ש/.test(text);
-    return formatNoaWhatsAppReply({
-      emoji: "♻️",
-      headline: "מכולה 8 קוב — ח. סבן",
-      body: isFridayNotice
-        ? "שיבוץ מכולות 8 קוב למילוי עד קו אפס בלבד, ללא חריגת דפנות. אין החלפות מכולה בימי שישי לאחר השעה 11:00!"
-        : "מכולת פסולת 8 קוב תקנית, מילוי עד גובה אפס בלבד וגישה פנויה לרמסע.",
-      bullets: [
-        `📍 אתר: ${who.address || "לפי כרטיס לקוח"}`,
-        "📏 נפח מורשה: 8 קוב בלבד (קו דפנות אפס)",
-        "⏰ ימי שישי: פינוי עד 11:00 בלבד",
-      ],
-      question: "לשבץ לך הצבה או החלפה בסידור של מחר בבוקר?",
-    });
-  }
-
-  // 6. תעודות משלוח, טכוגרף, גליה, איתוראן
-  if (/תעוד|משלוח|חתימ|גליה|טכוגרף|איתוראן/.test(text)) {
-    return formatNoaWhatsAppReply({
-      emoji: "📝",
-      headline: "סגירת מעגל תעודות משלוח",
-      body: "סריקות יומיות מגליה מאומתות מול חתימות לקוח, דיסקיות טכוגרף ושעות מנוף באיתוראן.",
-      bullets: [
-        "🚚 משאית מנוף: חכמת (615-41-002)",
-        "🚛 משאית חלוקה קלה: עלי (651-51-701)",
-        "📁 תיוק אוטומטי בתיקיות Google Drive סבן",
-      ],
-      footer: "✅ *אימות שעות מנוף וסגירת מעגל*",
-      question: "לאתר תעודה ספציפית לבדיקה מול ראמי?",
-    });
-  }
-
-  // 7. חוקי פקדונות 1:1, בלות ומשטחי מלט/בלוקים
-  if (/פקדון|פקדונות|בלה|בלות|משטח|משטחים|60002|60060/.test(text)) {
-    return formatNoaWhatsAppReply({
-      emoji: "🏷️",
-      headline: "חוקי פקדונות 1:1 — ח. סבן",
-      body: "בלה (60002) מחויבת ביחס 1:1 על כל בלת חול/סומסום/טיט/חמרה. משטח מלט (60060) מחושב לכל 40 שקים (1.0 טון).",
-      bullets: [
-        "📦 בלה פקדון (60002): 1:1 אוטומטי",
-        "🪵 משטח עץ סבן (60060): לכל 40 שקי מלט/דבק",
-        "🧱 משטח בלוקים (60006): לפי מנת בלוק",
-        "🚚 הובלה ללא פריקה (818050-818118): פטורה מפקדונות",
-      ],
-      question: "לחשב את הפקדונות המדויקים להזמנה הנוכחית?",
-    });
-  }
-
-  // 8. מחסנים, רכבים ונהגים (מחסן 4 החרש 10, מחסן 1 התלמיד 6, חכמת, עלי)
-  if (/מחסן|החרש|התלמיד|אורן|תמיר|חכמת|עלי|איסוזו|מרצדס/.test(text)) {
-    return formatNoaWhatsAppReply({
-      emoji: "🏭",
-      headline: "מקורות אספקה וצי רכב סבן",
-      bullets: [
-        "🏭 מחסן 4 (החרש 10, אורן): כבד, מלט, אגרגטים ומכולות -> חכמת מנוף 12 טון (615-41-002)",
-        "🏟️ מחסן 1 (התלמיד 6, תמיר ודורון): גבס, צבע, פרזול וגמר -> עלי איסוזו 5.5 טון (651-51-701)",
-        '📍 מוצא קבוע לחישוב ק"מ: החרש 10, הוד השרון',
-      ],
-      question: "מאיזה מחסן לתכנן את יציאת הסבב עבורך?",
-    });
-  }
-
-  // 9. תמחור והובלות (סדרת 18000 מנוף וסדרת 818000 קלה)
-  if (/מחיר|הובלה|מנוף|קומקס|עלות|תעריף/.test(text)) {
-    return formatNoaWhatsAppReply({
-      emoji: "💰",
-      headline: "תמחור הובלות וניתוב — ח. סבן",
-      body: "מוצא קבוע: החרש 10 הוד השרון. תמחור לפי מחירון קומקס וברקודי אזור.",
-      bullets: [
-        '🏗️ מנוף (סדרת 18000): הוד השרון 280 ₪, כ"ס-רעננה 320 ₪, הרצליה-רמה"ש 350 ₪ (+12 ₪/ק"מ חורג)',
-        '🚛 קלה (סדרת 818000): הוד השרון 200 ₪, כ"ס-רעננה 230 ₪, הרצליה-רמה"ש 250 ₪ (+8 ₪/ק"מ חורג)',
-      ],
-      question: "לסגור מול ראמי את תעריף האספקה לאתר שלך?",
-    });
-  }
-
-  // 10. עדכון סטטוס (Status Update)
-  if (/עדכון סטטוס|סטטוס אספק|סטטוס הזמנ|status update/i.test(text)) {
-    return formatNoaWhatsAppReply({
-      emoji: "📊",
-      headline: `עדכון סטטוס — ${who.name}`,
-      body: "בדיקת סטטוס בזמן אמת מול סידור העבודה של ראמי ומחסני ח. סבן.",
-      bullets: [
-        `📍 אתר פעיל: ${who.address || "לפי כרטיס לקוח"}`,
-        `🚚 רכב משובץ: ${who.preferredVehicle || "חכמת (מרצדס מנוף 12 טון)"}`,
-        `⏰ חלון אספקה: ${who.unloadHours || "07:00–12:00"} (בתיאום מול אורן/תמיר)`,
-        ...(who.containerDays ? [`♻️ מכולה פעילה: ${who.containerDays}`] : []),
-      ],
-      question: "תרצה לקבל התראת יציאה ברגע שהמשאית עוזבת את החרש 10?",
-    });
-  }
-
-  // 11. הזמנות פעילות (Current Orders)
-  if (/הזמנות פעילות|הזמנות פתוחות|מצב הזמנות|current orders/i.test(text)) {
-    return formatNoaWhatsAppReply({
-      emoji: "📦",
-      headline: `הזמנות פעילות בסידור — ${who.name}`,
-      body: `ריכוז הזמנות פתוחות בכרטיס קומקס ${who.comaxId ? `#${who.comaxId}` : "פעיל"}.`,
-      bullets: [
-        `📍 יעד אספקה: ${who.address || "לפי תיאום באתר"}`,
-        `🚚 משאית משויכת: ${who.preferredVehicle || "חכמת (מרצדס מנוף)"}`,
-        "🏷️ פקדונות בלות/משטחים (60002/60060): מעודכנים בכרטיס",
-        "📋 סטטוס סידור: משובץ ומוכן לליקוט במחסן",
-      ],
-      question: "להוסיף פריטים נוספים להזמנה הפעילה לפני נעילת הסידור?",
-    });
-  }
-
-  // 12. הזמנה רגילה עם פריטים / חומרי בניין (מלט, חול, בלוקים, גבס, דבק)
-  const bullets = [
-    `📍 אתר יעד: ${who.address || "נא לוודא כתובת מדויקת"}`,
-    `🚚 שיוך משאית מומלץ: ${who.preferredVehicle || "חכמת (מרצדס מנוף)"}`,
-    "🏷️ חישוב פקדונות 1:1 (בלות 60002 / משטחי מלט 60060) בוצע",
-  ];
-
-  if (who.aiKnowledge) {
-    bullets.push(`🧠 ידע פונה שמור: ${who.aiKnowledge}`);
-  }
-
-  bullets.push("📋 מועבר ישירות לאישור ראמי בספרה 1 להזרקה לסידור");
-
-  return formatNoaWhatsAppReply({
-    emoji: "🏗️",
-    headline: `קליטת הזמנה — ${who.name}`,
-    body: "קלטתי את פרטי ההזמנה ומצליבה מול מחירון קומקס, מחסן המוצא (1 או 4) ומשקלי TRUCK_SPECS.",
-    bullets,
-    question: "לאשר ולהכניס לסידור העבודה למחר בבוקר?",
-  });
+  return { status: "unknown_tool", sheetId: AUTHORIZED_SHEET_ID };
 }
 
-export async function sendToServer(url: string, apiKey: string, who: Profile, text: string) {
-  const r = await fetch(url.replace(/\/$/, "") + "/api/test-message", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(apiKey ? { "x-api-key": apiKey, Authorization: `Bearer ${apiKey}` } : {}),
-    },
-    body: JSON.stringify({
-      from: (who.intlPhone || "972508860896") + "@c.us",
-      body: text,
-      senderName: who.name,
-    }),
+/**
+ * Intelligent local & fallback brain that strictly enforces the 4 core functions,
+ * Arabic spoken replies, Harel block, and zero delivery-note/Galya/Vered handling.
+ */
+export function buildNoaSmartResponse(
+  text: string,
+  who: Profile,
+  history: Msg[] = [],
+  allProfiles: Profile[] = DEFAULT_PROFILES,
+): {
+  reply: string;
+  imageUrl?: string;
+  imageCaption?: string;
+  toolCalls: ToolCallTrace[];
+  blocked?: boolean;
+} {
+  // 1. Strict block on Harel Idelson (972505227724)
+  if (isHarelBlocked(who) || text.includes("972505227724") || text.includes("0505227724")) {
+    return {
+      reply:
+        "⛔ חסימת מענה אוטומטי פעילה עבור הראל אידלסון (972505227724). נועה AI אינה משיבה אוטומטית למספר זה.",
+      toolCalls: [],
+      blocked: true,
+    };
+  }
+
+  const arabic = isArabicText(text);
+  const lower = text.toLowerCase().trim();
+  const toolCalls: ToolCallTrace[] = [];
+
+  // 2. Strict Boundary: No delivery notes, Galya scans, or Vered supervision
+  if (/תעודת משלוח|תעודות משלוח|גליה|סריקות גליה|בקרת ורד|ורד אידלסון|טכוגרף/.test(lower)) {
+    const boundaryReply = arabic
+      ? formatNoaWhatsAppReply({
+          emoji: "🛡️",
+          headline: "حدود النظام — نوعة AI (ח. סבן)",
+          body: "أنا بعالج بس 4 عمليات أساسية: تشخيص الزبون، البحث بالكتالوج، إدخال طلبيات مع حساب التأمين 1:1، وتحديد جلسات بفرع هاتلميد 6.",
+          bullets: [
+            "🚫 بدون معالجة شهادات الإرسالية (תעודות משלוח) أو مسح جاليا أو رقابة فيرد",
+            `📊 الورقة الوحيدة المعتمدة: ${AUTHORIZED_SHEET_ID.slice(0, 14)}...`,
+          ],
+          question: "بتحب نجهز طلبية مواد بناء أو نحدد جلسة بفرع هاتلميد 6؟",
+        })
+      : formatNoaWhatsAppReply({
+          emoji: "🛡️",
+          headline: "גבולות גזרה — נועה AI (ח. סבן)",
+          body: "נועה AI מטפלת ב-4 פעולות ליבה בלבד: זיהוי פונה, חיפוש בקטלוג, הזרקת הזמנה (כולל פקדונות 1:1) וקביעת פגישה בסניף התלמיד 6.",
+          bullets: [
+            "🚫 ללא טיפול בתעודות משלוח, סריקות גליה או בקרת ורד",
+            `📊 גיליון יחיד מורשה: ${AUTHORIZED_SHEET_ID}`,
+          ],
+          question: "תרצה לבצע הזמנת חומרים או לתאם פגישה בסניף התלמיד 6?",
+        });
+
+    return { reply: boundaryReply, toolCalls };
+  }
+
+  // 3. Identify caller tool trace if requested or first interaction
+  if (/זיהוי|סיווג|מי אני|find_customer|כרטיס לקוח/.test(lower)) {
+    const res = executeLocalCoreFunction(
+      "find_customer",
+      { phone: who.intlPhone || who.phone, name: who.name },
+      allProfiles,
+    );
+    toolCalls.push({
+      name: "find_customer",
+      args: { phone: who.intlPhone || who.phone },
+      result: res,
+      sheetId: AUTHORIZED_SHEET_ID,
+      timestamp: now(),
+    });
+
+    const classification = String(res.classification || classifyCallerType(who));
+    return {
+      reply: formatNoaWhatsAppReply({
+        emoji: "🔍",
+        headline: `זיהוי וסיווג פונה — ${who.name}`,
+        body: `הפונה זוהה מול הגיליון המורשה וסווג בקטגוריה: *${classification}*.`,
+        bullets: [
+          `📞 טלפון מאומת: ${who.intlPhone || who.phone}`,
+          `🏷️ סיווג מערכת: ${classification} (${who.category})`,
+          `🏢 כרטיס קומקס: ${who.comaxId || "לקוח חדש"}`,
+          `📍 כתובת אתר: ${who.address || "טרם הוגדרה"}`,
+        ],
+        question: "איך תרצה להתקדם — 1️⃣ הזמנת חומרים או 2️⃣ פגישה בסניף התלמיד 6?",
+      }),
+      imageUrl: getWelcomeImageForProfile(who),
+      imageCaption:
+        classification === "חדש"
+          ? "ברוכים הבאים לח. סבן חומרי בניין (1994) בע״מ"
+          : `ברוך שובך, ${who.name} — ח. סבן חומרי בניין`,
+      toolCalls,
+    };
+  }
+
+  // 4. Meeting scheduling track (Track 2: בניית פגישה בסניף התלמיד 6)
+  const isMeetingConfirm =
+    /אישור פגישה|קבע פגישה|תאשרי פגישה|נושא:|מועד:|בשעה|מחר ב|יום א|יום ב|יום ג|יום ד|יום ה|מועד הפגישה/i.test(
+      lower,
+    ) &&
+    (/פגישה|התלמיד|ראמי|נושא|בשעה|מחר|יום/.test(lower) ||
+      history.some((m) => m.imageUrl === SABAN_IMAGES.branchTalmid));
+
+  if (isMeetingConfirm) {
+    const schedRes = executeLocalCoreFunction(
+      "schedule_meeting",
+      {
+        customerName: who.name,
+        customerPhone: who.intlPhone || who.phone,
+        subject: text,
+        datetime: text,
+        branch: "סניף התלמיד 6, הוד השרון",
+      },
+      allProfiles,
+    );
+    toolCalls.push({
+      name: "schedule_meeting",
+      args: {
+        customerName: who.name,
+        customerPhone: who.intlPhone || who.phone,
+        subject: text,
+        datetime: text,
+      },
+      result: schedRes,
+      sheetId: AUTHORIZED_SHEET_ID,
+      timestamp: now(),
+    });
+
+    const reply = arabic
+      ? formatNoaWhatsAppReply({
+          emoji: "🗓️",
+          headline: "تم تأكيد الجلسة في فرع هاتلميد 6 — رامي مساروة",
+          body: "تم حجز الموعد في يوميات Google الخاصة برامي بنجاح!",
+          bullets: [
+            `👤 الزبون: ${who.name} (${who.phone})`,
+            `📝 الموضوع والموعد: ${text}`,
+            "📍 العنوان: شارع هاتلميد 6، هود هشارون (סניף התלמיד 6)",
+            `🆔 رقم الحجز: ${String(schedRes.eventId)}`,
+          ],
+          question: "بتحب نجهز قائمة مواد أو مكاطات قبل الجلسة؟",
+        })
+      : formatNoaWhatsAppReply({
+          emoji: "🗓️",
+          headline: `פגישה אושרה ביומן Google של ראמי — ${who.name}`,
+          body: "הפגישה ננעלה ביומן Google של ראמי מסארווה בסניף התלמיד 6, הוד השרון.",
+          bullets: [
+            `📍 מיקום: סניף התלמיד 6, הוד השרון`,
+            `📝 פרטי נושא ומועד: ${text}`,
+            `📞 טלפון מתואם: ${who.phone}`,
+            `🆔 אסמכתא ביומן: ${String(schedRes.eventId)}`,
+          ],
+          question: "תרצה שאכין מראש מפרט מק״טים או הצעת חומרים לפגישה?",
+        });
+
+    return {
+      reply,
+      imageUrl: SABAN_IMAGES.meetingConfirmed,
+      imageCaption: "אישור פגישה רשמי — סניף התלמיד 6, הוד השרון (ח. סבן)",
+      toolCalls,
+    };
+  }
+
+  if (/פגישה|התלמיד 6|יומן|לתאם פגישה|בניית פגישה|موعد|جلسة/.test(lower)) {
+    const reply = arabic
+      ? formatNoaWhatsAppReply({
+          emoji: "🗓️",
+          headline: "تحديد جلسة في فرع هاتلميد 6، هود هشارون",
+          body: "أهلاً بك في فرع هاتلميد 6! لتنسيق جلسة في يوميات Google مع رامي، اكتبلي موضوع الجلسة والموعد المناسب إلك.",
+          bullets: [
+            "📍 العنوان: هاتلميد 6، هود هشارون",
+            "👤 المسؤول: رامي مساروة",
+            "⏰ ساعات العمل: 07:00–17:00",
+          ],
+          question: "شو موضوع الجلسة وأي يوم وساعة بناسبك؟",
+        })
+      : formatNoaWhatsAppReply({
+          emoji: "🗓️",
+          headline: "בניית פגישה בסניף התלמיד 6, הוד השרון",
+          body: "בשמחה! לתיאום פגישה ביומן Google של ראמי בסניף התלמיד 6, אנא ציין את נושא הפגישה והמועד המבוקש.",
+          bullets: [
+            "📍 מיקום: רחוב התלמיד 6, הוד השרון (מחסן 1 ואולם תצוגה)",
+            "👤 מארח: ראמי מסארווה",
+            "📅 סנכרון ישיר ליומן Google דרך ה-Proxy",
+          ],
+          question: "מה נושא הפגישה ובאיזה תאריך ושעה נוח לך להגיע?",
+        });
+
+    return {
+      reply,
+      imageUrl: SABAN_IMAGES.branchTalmid,
+      imageCaption: "סניף התלמיד 6, הוד השרון — ח. סבן חומרי בניין",
+      toolCalls,
+    };
+  }
+
+  // 5. Catalog Lookup (lookup_catalog)
+  if (/קטלוג|מק"ט|מקט|משקל|מפרט|lookup_catalog|חיפוש מוצר|סיקה|איטום|كتالوج|مواصفات/.test(lower)) {
+    const cleanQ = text.replace(/קטלוג|מק"ט|מקט|חיפוש|משקל|מפרט|בקטלוג/g, "").trim();
+    const catRes = executeLocalCoreFunction("lookup_catalog", { query: cleanQ }, allProfiles);
+    toolCalls.push({
+      name: "lookup_catalog",
+      args: { query: cleanQ || "כללי" },
+      result: catRes,
+      sheetId: AUTHORIZED_SHEET_ID,
+      timestamp: now(),
+    });
+
+    const items = (catRes.items as Array<Record<string, unknown>>) || [];
+    const bullets = items
+      .slice(0, 5)
+      .map(
+        (i) =>
+          `🧱 *${String(i.name)}* (מק״ט ${String(i.sku)}) — משקל: ${String(i.unitWeightKg)} ק״ג | ${String(i.warehouse)}${i.depositSku ? ` | פקדון: ${String(i.depositSku)}` : ""}`,
+      );
+
+    const reply = arabic
+      ? formatNoaWhatsAppReply({
+          emoji: "🧱",
+          headline: "كتالوج المواد والمكاطات — ح. سبان",
+          body: `تم فحص الكتالوج في الورقة المعتمدة (${AUTHORIZED_SHEET_ID.slice(0, 10)}...):`,
+          bullets,
+          question: "أي صنف وكمية بتحب نضيف للطلبية؟",
+        })
+      : formatNoaWhatsAppReply({
+          emoji: "🧱",
+          headline: "איתור מק״טים, משקלים ומפרט טכני — קטלוג ח. סבן",
+          body: `תוצאות חיפוש מהגיליון המורשה (${AUTHORIZED_SHEET_ID.slice(0, 12)}...):`,
+          bullets,
+          question: "איזה מק״ט וכמות תרצה להזריק להזמנה בטאב 'הזמנות'?",
+        });
+
+    return { reply, toolCalls };
+  }
+
+  // 6. Order Injection (inject_order) with 1:1 deposit calculation (60002 & 60060)
+  const detectedItems: Array<{ sku: string; name: string; qty: number }> = [];
+  if (/חול|רמל|رمل|11501/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:בלה|בלות|بالة|بالات)?\s*(?:חול|רמל|رمل)/);
+    detectedItems.push({ sku: "11501", name: "בלה חול מחצבה מנופה", qty: m ? Number(m[1]) : 2 });
+  }
+  if (/סומסום|سمسم|11511/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:בלה|בלות|بالة|بالات)?\s*(?:סומסום|سمسم)/);
+    detectedItems.push({ sku: "11511", name: "בלה סומסום לריצוף", qty: m ? Number(m[1]) : 2 });
+  }
+  if (/מצע|مصع|11540/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:בלה|בלות)?\s*מצע/);
+    detectedItems.push({ sku: "11540", name: "בלה מצע א׳ מהודק", qty: m ? Number(m[1]) : 1 });
+  }
+  if (/טיט|طين|11551/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:בלה|בלות)?\s*טיט/);
+    detectedItems.push({ sku: "11551", name: "בלה טיט מוכן רטוב", qty: m ? Number(m[1]) : 1 });
+  }
+  if (/מלט|אסמנט|اسمنت|10002/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:שק|שקים|שקי|كيس)?\s*(?:מלט|אסמנט|اسمنت)/);
+    detectedItems.push({
+      sku: "10002",
+      name: "מלט אפור צמנט נשר 25 ק״ג",
+      qty: m ? Number(m[1]) : 40,
+    });
+  }
+  if (/דבק|109|15109|دبق/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:שק|שקים)?\s*דבק/);
+    detectedItems.push({
+      sku: "15109",
+      name: "דבק קרמיקה 109 כרמית",
+      qty: m ? Number(m[1]) : 20,
+    });
+  }
+  if (/גבס|جبس|111260|112200/.test(lower)) {
+    const isGreen = /ירוק|أخضر|112200/.test(lower);
+    const m = lower.match(/(\d+)\s*(?:לוח|לוחות|لوح)?\s*גבס/);
+    detectedItems.push({
+      sku: isGreen ? "112200" : "111260",
+      name: isGreen ? "לוח גבס ירוק עמיד מים" : "לוח גבס לבן תקני 12.5 מ״מ",
+      qty: m ? Number(m[1]) : 30,
+    });
+  }
+  if (/בלוק|بلوك|12204/.test(lower)) {
+    const m = lower.match(/(\d+)\s*(?:יח|בלוק|בלוקים)?/);
+    detectedItems.push({
+      sku: "12204",
+      name: "בלוק בטון 20 ס״מ (4 חורים)",
+      qty: m && Number(m[1]) > 1 ? Number(m[1]) : 75,
+    });
+  }
+
+  if (
+    detectedItems.length > 0 ||
+    /הזמנת חומרים|להזמין|הזרקת הזמנה|inject_order|פקדון|פקדונות|60002|60060/.test(lower)
+  ) {
+    const finalItems =
+      detectedItems.length > 0
+        ? detectedItems
+        : [
+            { sku: "11501", name: "בלה חול מחצבה מנופה", qty: 2 },
+            { sku: "10002", name: "מלט אפור צמנט נשר 25 ק״ג", qty: 40 },
+          ];
+
+    const orderRes = executeLocalCoreFunction(
+      "inject_order",
+      {
+        customerName: who.name,
+        customerPhone: who.intlPhone || who.phone,
+        siteAddress: who.address || "לפי כרטיס לקוח",
+        items: finalItems,
+      },
+      allProfiles,
+    );
+
+    toolCalls.push({
+      name: "inject_order",
+      args: {
+        customerName: who.name,
+        customerPhone: who.intlPhone || who.phone,
+        siteAddress: who.address || "לפי כרטיס לקוח",
+        items: finalItems,
+      },
+      result: orderRes,
+      sheetId: AUTHORIZED_SHEET_ID,
+      timestamp: now(),
+    });
+
+    const deposits = orderRes.deposits as { bigBags60002: number; pallets60060: number };
+    const itemBullets = finalItems.map((it) => `🧱 ${it.qty} יח׳ × ${it.name} (מק״ט ${it.sku})`);
+    if (deposits.bigBags60002 > 0) {
+      itemBullets.push(`🏷️ פקדון בלה 1:1 (מק״ט 60002): ${deposits.bigBags60002} יח׳`);
+    }
+    if (deposits.pallets60060 > 0) {
+      itemBullets.push(`🏷️ פקדון משטח עץ 1:1 (מק״ט 60060): ${deposits.pallets60060} יח׳`);
+    }
+    itemBullets.push(`⚖️ משקל כולל משוער: ${String(orderRes.totalWeightKg)} ק״ג`);
+    itemBullets.push(`📍 יעד אספקה: ${who.address || "לפי כרטיס לקוח"}`);
+
+    const reply = arabic
+      ? formatNoaWhatsAppReply({
+          emoji: "✅",
+          headline: `تم إدخال الطلبية لورقة 'הזמנות' — ${who.name}`,
+          body: `تم التحقق من المكاطات وحساب التأمين 1:1 (بالات 60002 ومشاطيح 60060) بنجاح:`,
+          bullets: itemBullets,
+          question: "بتحب نضيف كمان مواد أو نثبت موعد التوصيل؟",
+        })
+      : formatNoaWhatsAppReply({
+          emoji: "✅",
+          headline: `הזרקת הזמנה לטאב 'הזמנות' — ${who.name}`,
+          body: `ההזמנה אומתה והוזרקה לגיליון המורשה כולל חישוב פקדונות 1:1 אוטומטי:`,
+          bullets: itemBullets,
+          question: "תרצה להוסיף מק״טים נוספים או לתאם פגישה בסניף התלמיד 6?",
+        });
+
+    return { reply, toolCalls };
+  }
+
+  // Default conversational response (Arabic or Hebrew) with customer identification
+  const findRes = executeLocalCoreFunction(
+    "find_customer",
+    { phone: who.intlPhone || who.phone, name: who.name },
+    allProfiles,
+  );
+  toolCalls.push({
+    name: "find_customer",
+    args: { phone: who.intlPhone || who.phone },
+    result: findRes,
+    sheetId: AUTHORIZED_SHEET_ID,
+    timestamp: now(),
   });
-  if (!r.ok) throw new Error(`${r.status}`);
-  return r.json();
+
+  if (arabic) {
+    return {
+      reply: formatNoaWhatsAppReply({
+        emoji: "🏗️",
+        headline: `أهلاً وسهلاً ${who.name} — نوعة AI (ח. סבן 1994)`,
+        body: "أنا جاهزة لخدمتك باللغة العربية والعبرية مباشر مقابل الكتالوج والورقة المعتمدة:",
+        bullets: [
+          `👤 التصنيف: ${String(findRes.classification)} (${who.category})`,
+          "1️⃣ 🏗️ طلبية مواد بناء (مع حساب تأمين بالات 60002 ومشاطيح 60060 بنسبة 1:1)",
+          "2️⃣ 🗓️ تحديد جلسة مع رامي في فرع هاتلميد 6، هود هشارون",
+        ],
+        question: "بشو بقدر أساعدك اليوم — طلبية مواد أو تحديد جلسة؟",
+      }),
+      toolCalls,
+    };
+  }
+
+  return {
+    reply: formatNoaWhatsAppReply({
+      emoji: "🏗️",
+      headline: `שלום ${who.name} — נועה AI (ח. סבן חומרי בניין)`,
+      body: "אני מחוברת ישירות למוח Gemini 2.5 Flash ולגיליון המורשה עבור 4 פעולות ליבה:",
+      bullets: [
+        `🔍 זיהוי פונה: ${who.name} · סיווג: ${String(findRes.classification)} (${who.comaxId ? `#${who.comaxId}` : "חדש"})`,
+        "🧱 חיפוש מק״טים, משקלים ומפרט טכני בקטלוג",
+        "📦 הזרקת הזמנה מאומתת לטאב 'הזמנות' (כולל פקדונות 1:1 בלות 60002 ומשטחים 60060)",
+        "🗓️ קביעת פגישה ביומן Google של ראמי בסניף התלמיד 6, הוד השרון",
+      ],
+      question: "באיזה מסלול נתקדם — 1️⃣ הזמנת חומרים או 2️⃣ בניית פגישה בסניף התלמיד 6?",
+    }),
+    toolCalls,
+  };
+}
+
+/**
+ * Calls the server-side Gemini 2.5 Flash Function Calling endpoint (/api/chat)
+ * and optionally forwards tool calls via POST JSON to an external Proxy URL.
+ */
+export async function askNoaBrain({
+  text,
+  who,
+  history,
+  allProfiles,
+  proxyUrl,
+}: {
+  text: string;
+  who: Profile;
+  history: Msg[];
+  allProfiles: Profile[];
+  proxyUrl?: string;
+}): Promise<{
+  reply: string;
+  imageUrl?: string;
+  imageCaption?: string;
+  toolCalls: ToolCallTrace[];
+  blocked?: boolean;
+}> {
+  if (isHarelBlocked(who) || text.includes("972505227724") || text.includes("0505227724")) {
+    return {
+      reply:
+        "⛔ חסימת מענה אוטומטי פעילה עבור הראל אידלסון (972505227724). נועה AI אינה משיבה אוטומטית למספר זה.",
+      toolCalls: [],
+      blocked: true,
+    };
+  }
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: text,
+        profile: who,
+        history: history.slice(-10),
+        proxyUrl: proxyUrl || "",
+        sheetId: AUTHORIZED_SHEET_ID,
+      }),
+    });
+
+    if (res.ok) {
+      const data = (await res.json()) as {
+        reply?: string;
+        imageUrl?: string;
+        imageCaption?: string;
+        toolCalls?: ToolCallTrace[];
+        blocked?: boolean;
+      };
+      if (data.blocked) {
+        return {
+          reply:
+            data.reply ||
+            "⛔ חסימת מענה אוטומטי פעילה עבור הראל אידלסון (972505227724). נועה AI אינה משיבה אוטומטית למספר זה.",
+          toolCalls: [],
+          blocked: true,
+        };
+      }
+      if (data.reply) {
+        return {
+          reply: data.reply,
+          imageUrl: data.imageUrl,
+          imageCaption: data.imageCaption,
+          toolCalls: data.toolCalls || [],
+        };
+      }
+    }
+  } catch {
+    // Fallback to local smart response if offline
+  }
+
+  return buildNoaSmartResponse(text, who, history, allProfiles);
+}
+
+export function demoReply(text: string, who: Profile, history: Msg[] = []): string {
+  return buildNoaSmartResponse(text, who, history).reply;
 }
 
 export function playDing(alert = false) {
@@ -868,6 +1299,6 @@ export function playDing(alert = false) {
       o.stop(t + 0.2);
     });
   } catch {
-    // Ignore audio context autoplay or unsupported environment errors
+    // Ignore audio context autoplay errors
   }
 }

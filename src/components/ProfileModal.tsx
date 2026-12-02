@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { Category, Profile } from "@/lib/noa";
+import { classifyCallerType, isHarelBlocked, type Category, type Profile } from "@/lib/noa";
 
-const CATS: Category[] = ["קבלן", "לקוח קבוע", "הנהלה", "אישי-פרטי-משפחה"];
+const CATS: Category[] = ["קבלן", "לקוח קבוע", "לקוח חדש", "הנהלה", "אישי-פרטי-משפחה"];
 
 export function ProfileModal({
   profile,
@@ -22,31 +22,49 @@ export function ProfileModal({
     r.readAsDataURL(f);
   };
   const field = (label: string, k: keyof Profile, ph = "") => (
-    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+    <label className="flex flex-col gap-1 text-xs text-slate-300">
       {label}
       <input
         value={p[k] as string}
         onChange={set(k)}
         placeholder={ph}
-        className="rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
+        className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-white outline-none focus:border-emerald-500"
       />
     </label>
   );
+
+  const blocked = isHarelBlocked(p);
+  const callerClass = classifyCallerType(p);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/30 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
       onClick={onClose}
     >
       <div
-        className="glass max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl p-5"
+        dir="rtl"
+        className="glass max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-700/80 p-5 text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-4 text-lg font-bold">כרטיס פונה — {p.name}</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-white">כרטיס פונה — {p.name}</h2>
+            <p className="text-xs text-emerald-400">
+              סיווג find_customer: <b>{callerClass}</b>
+            </p>
+          </div>
+          {blocked && (
+            <span className="rounded-lg border border-red-500/40 bg-red-950/90 px-2.5 py-1 text-[11px] font-bold text-red-300">
+              ⛔ חסום למענה אוטומטי
+            </span>
+          )}
+        </div>
+
         <div className="mb-4 flex items-center gap-4">
-          <Avatar p={p} size={72} />
+          <Avatar p={p} size={68} />
           <div className="flex flex-1 flex-col gap-2">
-            <label className="cursor-pointer rounded-lg bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground">
-              העלאת תמונה
+            <label className="cursor-pointer rounded-xl bg-emerald-500 px-3 py-2 text-center text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400">
+              העלאת תמונת פרופיל
               <input
                 type="file"
                 accept="image/*"
@@ -58,73 +76,73 @@ export function ProfileModal({
               value={p.avatar.startsWith("data:") ? "" : p.avatar}
               onChange={set("avatar")}
               placeholder="או כתובת URL לתמונה"
-              className="rounded-lg border border-input bg-card px-3 py-1.5 text-xs"
+              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white"
             />
           </div>
         </div>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {field("שם מלא", "name")}
           {field("כינויים", "aliases", "מופרדים בפסיק")}
           {field("טלפון ראשי", "phone")}
           {field("טלפון בינלאומי", "intlPhone")}
-          {field("WhatsApp LID", "lid", "xxxx@lid")}
           {field("מספר לקוח קומקס", "comaxId")}
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground sm:col-span-2">
-            סיווג
+          {field("שם חברה / עוסק", "company", "לדוגמה: מגד שיפוצים")}
+          <label className="flex flex-col gap-1.5 text-xs text-slate-300 sm:col-span-2">
+            סיווג כרטיס (משפיע על תמונת פתיחה invest.jpg / welcom.jpeg)
             <div className="flex flex-wrap gap-2">
               {CATS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setP({ ...p, category: c })}
-                  className={`rounded-full border px-3 py-1 text-xs ${p.category === c ? (c === "אישי-פרטי-משפחה" ? "border-destructive bg-destructive text-destructive-foreground" : "border-primary bg-primary text-primary-foreground") : "bg-card text-foreground"}`}
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    p.category === c
+                      ? c === "אישי-פרטי-משפחה"
+                        ? "border-red-500 bg-red-600 text-white"
+                        : "border-emerald-400 bg-emerald-500 text-slate-950"
+                      : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
                 >
                   {c}
                 </button>
               ))}
             </div>
-            {p.category === "אישי-פרטי-משפחה" && (
-              <span className="text-destructive">מסונן מהסידור</span>
-            )}
           </label>
           <div className="sm:col-span-2">{field("כתובת אתר קבועה", "address")}</div>
-          {field("זמני פריקה", "unloadHours", "07:00–12:00")}
-          {field("הערות גישה (איתוראן)", "notes")}
-          {field("שם חברה / עוסק", "company", "לדוגמה: מגד שיפוצים")}
+          {field("חלון פריקה מועדף", "unloadHours", "07:00–12:00")}
           {field("משאית מועדפת / סוג פריקה", "preferredVehicle", "חכמת מנוף / עלי איסוזו")}
-          {field("מכולה 8 קוב — ימי שכירות", "containerDays")}
-          {field("תאריך פינוי/החלפה", "containerSwap")}
 
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground sm:col-span-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
+          <label className="flex flex-col gap-1.5 rounded-2xl border border-emerald-500/30 bg-emerald-950/25 p-3.5 text-xs text-slate-300 sm:col-span-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-foreground flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 font-bold text-emerald-300">
                 🧠 ידע ודגשים ייחודיים לנועה AI על הפונה
               </span>
-              <span className="text-[10px] font-medium text-primary">
-                יתרום למענה אישי והצלבת נתונים
+              <span className="text-[10px] font-medium text-emerald-400">
+                מוזרק ל-Gemini 2.5 Flash
               </span>
             </div>
             <textarea
               value={p.aiKnowledge || ""}
               onChange={(e) => setP({ ...p, aiKnowledge: e.target.value })}
               rows={3}
-              placeholder="לדוגמה: נועה תזכרי שהלקוח מזמין תמיד בלות חול בלבד ומבקש פריקה עד 08:00 / בנה עידן שחקן כדורסל 🏀 / יש מכולה 8 קוב פעילה להחלפה / לאשר מחירים רק מול ראמי..."
-              className="rounded-lg border border-input bg-card p-2.5 text-xs text-foreground outline-none focus:ring-2 focus:ring-ring leading-relaxed"
+              placeholder="לדוגמה: מזמין קבוע של בלות חול 11501 ומלט 10002 / דובר ערבית מדוברת / מעדיף איסוף מסניף התלמיד 6..."
+              className="rounded-xl border border-slate-700 bg-slate-900 p-2.5 text-xs leading-relaxed text-white outline-none focus:border-emerald-500"
             />
-            <span className="text-[10px] text-muted-foreground">
-              💡 ידע זה מוטמע ישירות במנוע השיחה של נועה AI, מוצג בראש הצ'אט, ומנחה את המענה שלה
-              לפונה.
-            </span>
           </label>
         </div>
-        <div className="mt-5 flex gap-2">
+
+        <div className="mt-5 flex gap-2.5">
           <button
             onClick={() => onSave(p)}
-            className="flex-1 rounded-lg bg-primary py-2.5 font-semibold text-primary-foreground"
+            className="min-h-[46px] flex-1 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
           >
-            שמירה
+            שמירת כרטיס
           </button>
-          <button onClick={onClose} className="rounded-lg border bg-card px-4 py-2.5">
+          <button
+            onClick={onClose}
+            className="min-h-[46px] rounded-xl border border-slate-700 bg-slate-800 px-5 py-2.5 text-sm text-slate-200 hover:bg-slate-700"
+          >
             ביטול
           </button>
         </div>
@@ -149,13 +167,13 @@ export function Avatar({
       alt={p.name}
       width={size}
       height={size}
-      className="shrink-0 rounded-full object-cover"
+      className="shrink-0 rounded-full border border-slate-700 object-cover"
       style={{ width: size, height: size }}
     />
   ) : (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground"
-      style={{ width: size, height: size, fontSize: size / 2.6 }}
+      className="flex shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-950/80 font-bold text-emerald-300"
+      style={{ width: size, height: size, fontSize: size / 2.5 }}
     >
       {p.name.slice(0, 1)}
     </div>

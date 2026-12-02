@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#0f172a" />
+      <stop offset="50%" stopColor="#1e293b" />
+      <stop offset="100%" stopColor="#064e3b" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#10b981" />
+      <stop offset="100%" stopColor="#06b6d4" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#10b981" strokeOpacity="0.3" strokeWidth="6" />
+  <path d="M136 330 L256 150 L376 330 Z" fill="none" stroke="url(#accent)" strokeWidth="28" strokeLinejoin="round" />
+  <rect x="196" y="260" width="120" height="70" rx="12" fill="url(#accent)" fillOpacity="0.25" stroke="#10b981" strokeWidth="10" />
+  <circle cx="256" cy="128" r="22" fill="#10b981" />
+  <text x="256" y="420" textAnchor="middle" fill="#f8fafc" fontFamily="Heebo, sans-serif" fontWeight="800" fontSize="56">נועה AI</text>
+  <text x="256" y="462" textAnchor="middle" fill="#34d399" fontFamily="Heebo, sans-serif" fontWeight="600" fontSize="28">ח. סבן 1994</text>
+</svg>
